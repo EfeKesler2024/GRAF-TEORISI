@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BYM 405 - Graf Teorisi Ödevi 4</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h2 { color: #ff6600; margin-bottom: 5px; }
+        h4 { margin-top: 0; color: #aaaaaa; }
+        
+        .main-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            width: 100%;
+            max-width: 1200px;
+            justify-content: center;
+        }
+
+        .control-panel {
+            background-color: #1e1e1e;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            border: 1px solid #333;
+            width: 100%;
+            max-width: 400px;
+            box-sizing: border-box;
+        }
+
+        .result-panel {
+            background-color: #1e1e1e;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            border: 1px solid #ff6600;
+            width: 100%;
+            max-width: 750px;
+            box-sizing: border-box;
+        }
+
+        label { font-weight: bold; font-size: 14px; color: #ffaa66; display: block; margin-bottom: 8px; }
+        
+        textarea {
+            width: 100%;
+            height: 120px;
+            background-color: #2a2a2a;
+            color: #33ff33;
+            border: 1px solid #444;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 14px;
+            box-sizing: border-box;
+            resize: none;
+            margin-bottom: 10px;
+        }
+
+        .action-btn {
+            background-color: #ff6600;
+            color: #000;
+            border: none;
+            padding: 10px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 15px;
+            transition: background 0.2s;
+        }
+        .action-btn:hover { background-color: #e05500; }
+
+        .test-btn {
+            background-color: #252525;
+            color: #ccc;
+            border: 1px solid #444;
+            padding: 6px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+        .test-btn:hover { border-color: #ff6600; color: #fff; }
+
+        .analysis-section {
+            margin-top: 15px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 12px;
+        }
+        .analysis-section:last-child { border-bottom: none; }
+        .section-title { font-weight: bold; color: #ff6600; margin-bottom: 5px; font-size: 15px; }
+        
+        .matrix-table { border-collapse: collapse; margin-top: 5px; }
+        .matrix-table td {
+            border: 1px solid #444; padding: 5px 10px; text-align: center;
+            background-color: #252525; font-family: monospace;
+        }
+
+        canvas {
+            background-color: #1a1a1a; border: 2px solid #333;
+            border-radius: 8px; margin-top: 15px; width: 100%;
+        }
+        .error { color: #ff3333; font-weight: bold; margin-bottom: 10px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <h2>BYM 405 - Graf Teorisine Giriş</h2>
+    <h4>Ödev 4: Matris Analizörü ve Görselleştirici</h4>
+
+    <div class="main-container">
+        <div class="control-panel">
+            <label for="matrixInput">Bitişiklik Matrisini Buraya Yapıştırın:</label>
+            <textarea id="matrixInput" placeholder="Örn:\n0 1 0\n1 0 1\n0 1 0"></textarea>
+            
+            <button class="action-btn" onclick="elleAnalizEt()">GRAFI ANALİZ ET VE ÇİZ</button>
+            
+            <label>Hazır Şablonlar (Hızlı Test):</label>
+            <div style="margin-bottom: 15px;">
+                <button class="test-btn" onclick="sablonYukle('odev')">Ödev Örneği</button>
+                <button class="test-btn" onclick="sablonYukle('tam')">Tam Graf (K₅)</button>
+                <button class="test-btn" onclick="sablonYukle('cevre')">Çevre Grafı (C₆)</button>
+                <button class="test-btn" onclick="sablonYukle('yonlu')">Yönlü Graf</button>
+            </div>
+            
+            <div id="hataMesaji" class="error"></div>
+            
+            <canvas id="grafCanvas" width="360" height="360"></canvas>
+        </div>
+
+        <div class="result-panel">
+            <div class="section-title" style="font-size: 18px; border-bottom: 2px solid #ff6600; padding-bottom:5px;">ANALİZ RAPORU</div>
+            
+            <div class="analysis-section">
+                <div class="section-title">1. Graf Türü</div>
+                <div id="out-yon">Veri girilmesi bekleniyor...</div>
+            </div>
+
+            <div class="analysis-section">
+                <div class="section-title">2. Tepe Dereceleri</div>
+                <div id="out-derece">-</div>
+            </div>
+
+            <div class="analysis-section">
+                <div class="section-title">3. Graf Sınıflandırması & Düzenlilik</div>
+                <div id="out-sinif">-</div>
+            </div>
+
+            <div class="analysis-section">
+                <div class="section-title">4. Bağlantılılık (Connectivity) Sayısı</div>
+                <div id="out-baglanti">-</div>
+            </div>
+
+            <div class="analysis-section">
+                <div class="section-title">5. Tepe İkilileri Arasındaki Uzaklık Matrisi</div>
+                <div id="out-uzaklik">-</div>
+            </div>
+
+            <div class="analysis-section">
+                <div class="section-title">6. Eksantriklik, Yarıçap ve Çap</div>
+                <div id="out-metrik">-</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function sablonYukle(tip) {
+            let kutu = document.getElementById('matrixInput');
+            if(tip === 'odev') kutu.value = "0 0 1 1 1\n0 0 1 0 1\n1 1 0 1 1\n1 0 1 0 1\n1 1 1 1 0";
+            else if(tip === 'tam') kutu.value = "0 1 1 1 1\n1 0 1 1 1\n1 1 0 1 1\n1 1 1 0 1\n1 1 1 1 0";
+            else if(tip === 'cevre') kutu.value = "0 1 0 0 0 1\n1 0 1 0 0 0\n0 1 0 1 0 0\n0 0 1 0 1 0\n0 0 0 1 0 1\n1 0 0 0 1 0";
+            else if(tip === 'yonlu') kutu.value = "0 1 1 0 0\n0 0 0 1 0\n0 1 0 0 1\n0 0 0 0 1\n1 0 0 0 0";
+            elleAnalizEt();
+        }
+
+        function elleAnalizEt() {
+            const text = document.getElementById('matrixInput').value;
+            const hataDiv = document.getElementById('hataMesaji');
+            hataDiv.innerText = "";
+            
+            if(!text.trim()) {
+                hataDiv.innerText = "Hata: Lütfen metin alanına bir matris girin veya şablon seçin!";
+                return;
+            }
+
+            try {
+                let lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+                let matrix = [];
+                
+                for(let i = 0; i < lines.length; i++) {
+                    let tokens = lines[i].split(/\s+/).filter(t => t.length > 0).map(Number);
+                    if(tokens.some(isNaN)) {
+                        hataDiv.innerText = `Hata: ${i+1}. satırda sayı dışında geçersiz karakter var!`;
+                        return;
+                    }
+                    matrix.push(tokens);
+                }
+
+                const n = matrix.length;
+                for(let i = 0; i < n; i++) {
+                    if(matrix[i].length !== n) {
+                        hataDiv.innerText = `Hata: Matris kare değil! Satır ${i+1} uzunluğu hatalı.`;
+                        return;
+                    }
+                }
+
+                grafAnalizEt(matrix, n);
+
+            } catch (err) {
+                hataDiv.innerText = "Hata: " + err.message;
+            }
+        }
+
+        function grafAnalizEt(matrix, n) {
+            let yonluMu = false;
+            for(let i = 0; i < n; i++) {
+                for(let j = 0; j < n; j++) {
+                    if(matrix[i][j] !== matrix[j][i]) { yonluMu = true; break; }
+                }
+                if(yonluMu) break;
+            }
+
+            document.getElementById('out-yon').innerHTML = yonluMu ? 
+                "<span style='color:#ff3333; font-weight:bold;'>YÖNLÜ GRAF</span>" : 
+                "<span style='color:#33ff33; font-weight:bold;'>YÖNSÜZ GRAF</span>";
+
+            let dereceler = [];
+            let inDegrees = Array(n).fill(0);
+            let outDegrees = Array(n).fill(0);
+            let dMetni = "<ul>";
+
+            if(yonluMu) {
+                for(let i = 0; i < n; i++) {
+                    for(let j = 0; j < n; j++) {
+                        if(matrix[i][j] === 1) { outDegrees[i]++; inDegrees[j]++; }
+                    }
+                }
+                for(let i = 0; i < n; i++) {
+                    dMetni += `<li><b>Tepe ${i+1}:</b> Giriş (In) = ${inDegrees[i]}, Çıkış (Out) = ${outDegrees[i]}</li>`;
+                }
+                dMetni += "</ul>";
+                document.getElementById('out-derece').innerHTML = dMetni;
+                document.getElementById('out-sinif').innerText = "Graf yönlü olduğu için aile analizi yapılmaz.";
+            } else {
+                for(let i = 0; i < n; i++) {
+                    let deg = 0;
+                    for(let j = 0; j < n; j++) { if(matrix[i][j] === 1) deg++; }
+                    dereceler.push(deg);
+                    dMetni += `<li><b>Tepe ${i+1}:</b> Derece = ${deg}</li>`;
+                }
+                dMetni += "</ul><p style='color:#33ff33;'>✓ Matris geçerli bir yönsüz graf belirttiği için çizilebilir.</p>";
+                document.getElementById('out-derece').innerHTML = dMetni;
+
+                let isRegular = dereceler.every(val => val === dereceler[0]);
+                let rMetni = isRegular ? `Evet, ${dereceler[0]}-Düzenli (Regular) Graf.` : "Hayır, Düzenli değil.";
+
+                let aileMetni = "Özel bir aile yapısında değil";
+                if(dereceler.every(d => d === n - 1)) aileMetni = `Tam Graf (K<sub>${n}</sub>)`;
+                else if(dereceler.every(d => d === 2)) aileMetni = `Çevre Grafı (C<sub>${n}</sub>)`;
+                else {
+                    let mS = dereceler.filter(d => d === n - 1).length;
+                    let yS = dereceler.filter(d => d === 1).length;
+                    let cW = dereceler.filter(d => d === 3).length;
+                    if(yS === n - 1 && mS === 1) aileMetni = `Yıldız Grafı (S<sub>${n}</sub>)`;
+                    else if(cW === n - 1 && mS === 1) aileMetni = `Tekerlek Grafı (W<sub>${n}</sub>)`;
+                    else {
+                        let b = dereceler.filter(d => d === 1).length;
+                        let ik = dereceler.filter(d => d === 2).length;
+                        if(b === 2 && ik === n - 2) aileMetni = `Yol Grafı (P<sub>${n}</sub>)`;
+                    }
+                }
+                document.getElementById('out-sinif').innerHTML = `<b>Aile:</b> ${aileMetni}<br><b>Düzenlilik:</b> ${rMetni}`;
+            }
+
+            // Bağlantılılık
+            let visited = Array(n).fill(false);
+            function dfs(v) {
+                visited[v] = true;
+                for(let i=0; i<n; i++) {
+                    if((matrix[v][i] === 1 || (!yonluMu && matrix[i][v] === 1)) && !visited[i]) dfs(i);
+                }
+            }
+            let bilesen = 0;
+            for(let i=0; i<n; i++) { if(!visited[i]) { bilesen++; dfs(i); } }
+            
+            let connAns = bilesen > 1 ? 0 : (yonluMu ? "Zayıf Bağlantılı" : Math.min(...dereceler));
+            document.getElementById('out-baglanti').innerHTML = `Bağlantılılık Değeri / Sayısı: <b>${connAns}</b> (Bileşen Sayısı: ${bilesen})`;
+
+            // Uzaklık Matrisi (Floyd-Warshall)
+            let dist = Array(n).fill(0).map(() => Array(n).fill(Infinity));
+            for(let i=0; i<n; i++) {
+                dist[i][i] = 0;
+                for(let j=0; j<n; j++) { if(matrix[i][j] === 1) dist[i][j] = 1; }
+            }
+            for(let k=0; k<n; k++) {
+                for(let i=0; i<n; i++) {
+                    for(let j=0; j<n; j++) {
+                        if(dist[i][k] + dist[k][j] < dist[i][j]) dist[i][j] = dist[i][k] + dist[k][j];
+                    }
+                }
+            }
+
+            let tHTML = "<table class='matrix-table'><tr><td></td>";
+            for(let i=0; i<n; i++) tHTML += `<td style='color:#ff6600;'><b>${i+1}</b></td>`;
+            tHTML += "</tr>";
+            for(let i=0; i<n; i++) {
+                tHTML += `<tr><td style='color:#ff6600;'><b>${i+1}</b></td>`;
+                for(let j=0; j<n; j++) {
+                    tHTML += `<td>${dist[i][j] === Infinity ? '∞' : dist[i][j]}</td>`;
+                }
+                tHTML += "</tr>";
+            }
+            document.getElementById('out-uzaklik').innerHTML = tHTML;
+
+            // Eksantriklik, Yarıçap, Çap
+            let eks = [];
+            let bagli = true;
+            for(let i=0; i<n; i++) {
+                let maxD = 0;
+                for(let j=0; j<n; j++) { if(dist[i][j] > maxD) maxD = dist[i][j]; }
+                eks.push(maxD);
+                if(maxD === Infinity) bagli = false;
+            }
+
+            if(!bagli) {
+                document.getElementById('out-metrik').innerHTML = "Graf bağlantısız olduğundan <b>Yarıçap = ∞</b>, <b>Çap = ∞</b>";
+            } else {
+                let cap = Math.max(...eks);
+                let yaricap = Math.min(...eks);
+                let mText = "<ul>";
+                for(let i=0; i<n; i++) mText += `<li>Tepe ${i+1} Eksantriklik: ${eks[i]}</li>`;
+                mText += `</ul><b>Yarıçap (Radius):</b> ${yaricap} | <b>Çap (Diameter):</b> ${cap}`;
+                document.getElementById('out-metrik').innerHTML = mText;
+            }
+
+            cizGraf(matrix, n, yonluMu);
+        }
+
+        function cizGraf(matrix, n, yonluMu) {
+            const canvas = document.getElementById('grafCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const cX = canvas.width / 2, cY = canvas.height / 2, r = 110;
+            let tepeler = [];
+
+            for(let i=0; i<n; i++) {
+                let a = (2 * Math.PI * i) / n - Math.PI / 2;
+                tepeler.push({ x: cX + r * Math.cos(a), y: cY + r * Math.sin(a), id: i + 1 });
+            }
+
+            function okCiz(x1, y1, x2, y2) {
+                let pct = 0.84;
+                let ox2 = x1 + (x2 - x1) * pct, oy2 = y1 + (y2 - y1) * pct;
+                ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(ox2, oy2); ctx.stroke();
+                let ang = Math.atan2(y2 - y1, x2 - x1);
+                ctx.beginPath(); ctx.moveTo(ox2, oy2);
+                ctx.lineTo(ox2 - 8 * Math.cos(ang - Math.PI / 6), oy2 - 8 * Math.sin(ang - Math.PI / 6));
+                ctx.moveTo(ox2, oy2);
+                ctx.lineTo(ox2 - 8 * Math.cos(ang + Math.PI / 6), oy2 - 8 * Math.sin(ang + Math.PI / 6));
+                ctx.stroke();
+            }
+
+            ctx.lineWidth = 2;
+            for(let i=0; i<n; i++) {
+                for(let j=0; j<n; j++) {
+                    if(matrix[i][j] === 1) {
+                        ctx.strokeStyle = yonluMu ? "rgba(255,102,0,0.8)" : "rgba(255,255,255,0.4)";
+                        if(yonluMu) okCiz(tepeler[i].x, tepeler[i].y, tepeler[j].x, tepeler[j].y);
+                        else if(i < j) { ctx.beginPath(); ctx.moveTo(tepeler[i].x, tepeler[i].y); ctx.lineTo(tepeler[j].x, tepeler[j].y); ctx.stroke(); }
+                    }
+                }
+            }
+
+            tepeler.forEach(t => {
+                ctx.beginPath(); ctx.arc(t.x, t.y, 14, 0, 2 * Math.PI);
+                ctx.fillStyle = "#ff6600"; ctx.fill();
+                ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5; ctx.stroke();
+                ctx.fillStyle = "#000000"; ctx.font = "bold 11px Arial";
+                ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t.id, t.x, t.y);
+            });
+        }
+
+        // İlk açılışta ödev örneğini yükle
+        window.onload = function() { sablonYukle('odev'); };
+    </script>
+</body>
+</html>

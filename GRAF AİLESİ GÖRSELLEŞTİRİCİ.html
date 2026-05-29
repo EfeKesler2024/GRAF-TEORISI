@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BYM 405 - Graf Teorisi Ödevi 2</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h2 {
+            color: #ff6600;
+            margin-bottom: 5px;
+        }
+        h4 {
+            margin-top: 0;
+            color: #aaaaaa;
+        }
+        .control-panel {
+            background-color: #1e1e1e;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 20px;
+            border: 1px solid #333;
+        }
+        label {
+            font-weight: bold;
+        }
+        input, select, button {
+            background-color: #2a2a2a;
+            color: white;
+            border: 1px solid #444;
+            padding: 8px 12px;
+            border-radius: 4px;
+            outline: none;
+            font-size: 14px;
+        }
+        input:focus, select:focus {
+            border-color: #ff6600;
+        }
+        button {
+            background-color: #ff6600;
+            color: black;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            border: none;
+        }
+        button:hover {
+            background-color: #e05500;
+        }
+        canvas {
+            background-color: #1a1a1a;
+            border: 2px solid #333;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+        }
+        .error {
+            color: #ff3333;
+            font-weight: bold;
+            margin-bottom: 10px;
+            height: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>BYM 405 - Graf Teorisine Giriş</h2>
+    <h4>Ödev 2: Graf Ailesi Görselleştirici</h4>
+
+    <div class="control-panel">
+        <label for="tepeSayisi">Tepe Sayısı (n ≥ 5):</label>
+        <input type="number" id="tepeSayisi" value="5" min="5" step="1">
+
+        <label for="grafTuru">Graf Ailesi:</label>
+        <select id="grafTuru">
+            <option value="yol">Yol Grafı (Path Graph - Pₙ)</option>
+            <option value="cevre">Çevre Grafı (Cycle Graph - Cₙ)</option>
+            <option value="yildiz">Yıldız Grafı (Star Graph - Sₙ)</option>
+            <option value="tekerlek">Tekerlek Grafı (Wheel Graph - Wₙ)</option>
+            <option value="tam">Tam Graf (Complete Graph - Kₙ)</option>
+        </select>
+
+        <button onclick="grafCiz()">Grafı Çizdir</button>
+    </div>
+
+    <div class="error" id="hataMesaji"></div>
+
+    <canvas id="grafCanvas" width="600" height="600"></canvas>
+
+    <script>
+        function grafCiz() {
+            const canvas = document.getElementById('grafCanvas');
+            const ctx = canvas.getContext('2d');
+            const tepeInput = document.getElementById('tepeSayisi').value;
+            const grafTuru = document.getElementById('grafTuru').value;
+            const hataMesaji = document.getElementById('hataMesaji');
+
+            // Hata Kontrolü
+            const n = parseInt(tepeInput);
+            if (isNaN(n) || n < 5) {
+                hataMesaji.innerText = "Hata: Tepe sayısı en az 5 olmalıdır!";
+                return;
+            }
+            hataMesaji.innerText = ""; // Hatayı temizle
+
+            // Canvas'ı temizle
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Çember ve Merkez Ayarları
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = 200; // Tepelerin dizileceği çemberin yarıçapı
+            const tepeYaricapi = 18;
+
+            // Tepelerin koordinatlarını hesaplama (1'den n'e kadar)
+            let tepeler = [];
+            
+            if (grafTuru === "yildiz" || grafTuru === "tekerlek") {
+                // Yıldız ve Tekerlek grafında merkezde 1 nolu tepe bulunur, geri kalan n-1 tepe çembere dizilir.
+                tepeler.push({ id: 1, x: centerX, y: centerY });
+                
+                for (let i = 2; i <= n; i++) {
+                    // n-1 adet tepe için açı hesaplama
+                    let aci = (2 * Math.PI * (i - 2)) / (n - 1) - Math.PI / 2;
+                    tepeler.push({
+                        id: i,
+                        x: centerX + radius * Math.cos(aci),
+                        y: centerY + radius * Math.sin(aci)
+                    });
+                }
+            } else {
+                // Yol, Çevre ve Tam graf için tüm tepeler çembere eşit aralıkla dizilir
+                for (let i = 1; i <= n; i++) {
+                    let aci = (2 * Math.PI * (i - 1)) / n - Math.PI / 2; // Üstten başlaması için -PI/2
+                    tepeler.push({
+                        id: i,
+                        x: centerX + radius * Math.cos(aci),
+                        y: centerY + radius * Math.sin(aci)
+                    });
+                }
+            }
+
+            // --- AYRITLARI (KENARLARI) ÇİZME MANTIĞI ---
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+
+            function ayritCiz(t1, t2) {
+                ctx.beginPath();
+                ctx.moveTo(t1.x, t1.y);
+                ctx.lineTo(t2.x, t2.y);
+                ctx.stroke();
+            }
+
+            if (grafTuru === "yol") {
+                // Pₙ: i -> i+1 (Sırayla birbirine bağlanır)
+                for (let i = 0; i < n - 1; i++) {
+                    ayritCiz(tepeler[i], tepeler[i + 1]);
+                }
+            } 
+            else if (grafTuru === "cevre") {
+                // Cₙ: Yol grafına ek olarak son tepe ilk tepeye bağlanır
+                for (let i = 0; i < n; i++) {
+                    ayritCiz(tepeler[i], tepeler[(i + 1) % n]);
+                }
+            } 
+            else if (grafTuru === "yildiz") {
+                // Sₙ: Merkezdeki tepe (indis 0), çemberdeki tüm diğer tepelere bağlanır
+                for (let i = 1; i < n; i++) {
+                    ayritCiz(tepeler[0], tepeler[i]);
+                }
+            } 
+            else if (grafTuru === "tekerlek") {
+                // Wₙ: Hem merkezden dışarıya kollar gider hem de dıştaki tepeler çevre oluşturur
+                for (let i = 1; i < n; i++) {
+                    // Merkezden dıştaki tepelere
+                    ayritCiz(tepeler[0], tepeler[i]);
+                    // Dıştaki tepelerin kendi arasında döngü oluşturması (2'den n'e)
+                    if (i < n - 1) {
+                        ayritCiz(tepeler[i], tepeler[i + 1]);
+                    } else {
+                        ayritCiz(tepeler[i], tepeler[1]); // Son tepeyi ilk çevre tepesine bağla
+                    }
+                }
+            } 
+            else if (grafTuru === "tam") {
+                // Kₙ: Her tepe kendisi hariç diğer tüm tepelere bağlanır
+                for (let i = 0; i < n; i++) {
+                    for (let j = i + 1; j < n; j++) {
+                        ayritCiz(tepeler[i], tepeler[j]);
+                    }
+                }
+            }
+
+            // --- TEPELERİ (DÜĞÜMLERİ) ÇİZME MANTIĞI ---
+            tepeler.forEach(tepe => {
+                // Daire çizimi
+                ctx.beginPath();
+                ctx.arc(tepe.x, tepe.y, tepeYaricapi, 0, 2 * Math.PI);
+                ctx.fillStyle = "#ff6600"; // Turuncu tepe rengi
+                ctx.fill();
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Etiket/Sayı Yazımı
+                ctx.fillStyle = "#000000"; // Sayı rengi siyah
+                ctx.font = "bold 14px Arial";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(tepe.id, tepe.x, tepe.y);
+            });
+        }
+
+        // Sayfa ilk yüklendiğinde varsayılan bir graf çizsin
+        window.onload = grafCiz;
+    </script>
+</body>
+</html>

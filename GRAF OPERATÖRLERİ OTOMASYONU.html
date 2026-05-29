@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BYM 405 - Graf Teorisi Ödevi 3</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h2 { color: #ff6600; margin-bottom: 5px; }
+        h4 { margin-top: 0; color: #aaaaaa; }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab-btn {
+            background-color: #222;
+            color: #aaa;
+            border: 1px solid #444;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+        .tab-btn.active {
+            background-color: #ff6600;
+            color: #000;
+            border-color: #ff6600;
+        }
+
+        .control-panel {
+            background-color: #1e1e1e;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 20px;
+            border: 1px solid #333;
+            width: 100%;
+            max-width: 800px;
+        }
+        .row { display: flex; flex-wrap: wrap; gap: 15px; align-items: center; }
+        .sub-panel {
+            background: #252525;
+            padding: 12px;
+            border-radius: 6px;
+            flex: 1;
+            min-width: 250px;
+            border: 1px solid #444;
+        }
+        .sub-panel h5 { margin: 0 0 10px 0; color: #ff6600; font-size: 14px; text-transform: uppercase; }
+
+        label { font-weight: bold; font-size: 13px; }
+        input, select, button {
+            background-color: #2a2a2a;
+            color: white;
+            border: 1px solid #444;
+            padding: 6px 10px;
+            border-radius: 4px;
+            outline: none;
+            font-size: 14px;
+            margin-top: 4px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        input:focus, select:focus { border-color: #ff6600; }
+        
+        button.action-btn {
+            background-color: #ff6600;
+            color: black;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            border: none;
+            padding: 10px;
+            font-size: 15px;
+            margin-top: 10px;
+        }
+        button.action-btn:hover { background-color: #e05500; }
+        
+        .info-panel {
+            background-color: #1a1a1a;
+            border: 1px solid #ff6600;
+            padding: 12px;
+            border-radius: 6px;
+            width: 100%;
+            max-width: 800px;
+            box-sizing: border-box;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-around;
+            font-weight: bold;
+            color: #ffaa66;
+        }
+
+        canvas {
+            background-color: #1a1a1a;
+            border: 2px solid #333;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+        }
+        .error { color: #ff3333; font-weight: bold; margin-bottom: 10px; height: 20px; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <h2>BYM 405 - Graf Teorisine Giriş</h2>
+    <h4>Ödev 3: Graf Operatörleri Otomasyonu</h4>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('single')">Tek Graf</button>
+        <button class="tab-btn" onclick="switchTab('double')">İki Graf</button>
+    </div>
+
+    <div class="control-panel">
+        <div id="single-tab-content" class="row">
+            <div class="sub-panel">
+                <h5>Graf Özellikleri</h5>
+                <label>Tepe Sayısı (n ≥ 5):</label>
+                <input type="number" id="single-n" value="5" min="5">
+                
+                <label style="margin-top:10px; display:block;">Graf Ailesi:</label>
+                <select id="single-family">
+                    <option value="yol">Yol Grafı (Pₙ)</option>
+                    <option value="cevre">Çevre Grafı (Cₙ)</option>
+                    <option value="yildiz">Yıldız Grafı (Sₙ)</option>
+                    <option value="tekerlek">Tekerlek Grafı (Wₙ)</option>
+                    <option value="tam">Tam Graf (Kₙ)</option>
+                </select>
+            </div>
+            <div class="sub-panel">
+                <h5>Operatör</h5>
+                <label>Uygulanacak İşlem:</label>
+                <select id="single-op">
+                    <option value="line">Line Graf (Hat Grafı)</option>
+                    <option value="tumluyor">Tümleme (Complement)</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="double-tab-content" class="row hidden">
+            <div class="sub-panel">
+                <h5>1. Graf (G₁)</h5>
+                <label>Tepe Sayısı (n₁ ≥ 5):</label>
+                <input type="number" id="double-n1" value="5" min="5">
+                <label style="margin-top:10px; display:block;">Ailesi:</label>
+                <select id="double-family1">
+                    <option value="yol">Yol Grafı (P)</option>
+                    <option value="cevre">Çevre Grafı (C)</option>
+                    <option value="yildiz">Yıldız Grafı (S)</option>
+                    <option value="tekerlek">Tekerlek Grafı (W)</option>
+                    <option value="tam">Tam Graf (K)</option>
+                </select>
+            </div>
+            <div class="sub-panel">
+                <h5>2. Graf (G₂)</h5>
+                <label>Tepe Sayısı (n₂ ≥ 5):</label>
+                <input type="number" id="double-n2" value="5" min="5">
+                <label style="margin-top:10px; display:block;">Ailesi:</label>
+                <select id="double-family2">
+                    <option value="yol">Yol Grafı (P)</option>
+                    <option value="cevre">Çevre Grafı (C)</option>
+                    <option value="yildiz">Yıldız Grafı (S)</option>
+                    <option value="tekerlek">Tekerlek Grafı (W)</option>
+                    <option value="tam">Tam Graf (K)</option>
+                </select>
+            </div>
+            <div class="sub-panel">
+                <h5>İkili Operatör</h5>
+                <label>Uygulanacak İşlem:</label>
+                <select id="double-op">
+                    <option value="birlesim">Birleşim (Union)</option>
+                    <option value="kesisim">Kesişim (Intersection)</option>
+                    <option value="toplama">Toplama (Sum / Join)</option>
+                    <option value="carpma">Çarpma (Kartezyen Çarpım)</option>
+                </select>
+            </div>
+        </div>
+
+        <button class="action-btn" onclick="hesaplaVeCiz()">Sonucu Hesapla ve Çizdir</button>
+    </div>
+
+    <div class="error" id="hataMesaji"></div>
+
+    <div class="info-panel">
+        <div id="res-vertices">Elde Edilen Tepe Sayısı (V): -</div>
+        <div id="res-edges">Elde Edilen Ayrıt Sayısı (E): -</div>
+    </div>
+
+    <canvas id="grafCanvas" width="750" height="650"></canvas>
+
+    <script>
+        let currentTab = 'single';
+
+        function switchTab(tab) {
+            currentTab = tab;
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            tabBtns[0].classList.toggle('active', tab === 'single');
+            tabBtns[1].classList.toggle('active', tab === 'double');
+            
+            document.getElementById('single-tab-content').classList.toggle('hidden', tab !== 'single');
+            document.getElementById('double-tab-content').classList.toggle('hidden', tab !== 'double');
+            document.getElementById('hataMesaji').innerText = "";
+        }
+
+        // Temel Yapılandırıcı Sınıf (Adjacency Matrix / Komşuluk Matrisi)
+        class Graf {
+            constructor(vCount) {
+                this.v = vCount;
+                this.matrix = Array(vCount).fill(0).map(() => Array(vCount).fill(0));
+            }
+            ayritEkle(u, v) {
+                if(u >= 0 && u < this.v && v >= 0 && v < this.v) {
+                    this.matrix[u][v] = 1;
+                    this.matrix[v][u] = 1;
+                }
+            }
+            ayritSayisi() {
+                let count = 0;
+                for(let i=0; i<this.v; i++) {
+                    for(let j=i+1; j<this.v; j++) {
+                        if(this.matrix[i][j] === 1) count++;
+                    }
+                }
+                return count;
+            }
+        }
+
+        // Graf Ailelerini Üreten Fonksiyon
+        function grafUret(n, aile) {
+            let G = new Graf(n);
+            if (aile === "yol") {
+                for (let i = 0; i < n - 1; i++) G.ayritEkle(i, i + 1);
+            } else if (aile === "cevre") {
+                for (let i = 0; i < n; i++) G.ayritEkle(i, (i + 1) % n);
+            } else if (aile === "yildiz") {
+                // 0. tepe merkez kabul edilirse
+                for (let i = 1; i < n; i++) G.ayritEkle(0, i);
+            } else if (aile === "tekerlek") {
+                // 0. tepe merkez, kalanlar çevre
+                for (let i = 1; i < n; i++) {
+                    G.ayritEkle(0, i);
+                    if (i < n - 1) G.ayritEkle(i, i + 1);
+                    else G.ayritEkle(i, 1);
+                }
+            } else if (aile === "tam") {
+                for (let i = 0; i < n; i++) {
+                    for (let j = i + 1; j < n; j++) G.ayritEkle(i, j);
+                }
+            }
+            return G;
+        }
+
+        // --- OPERATÖR FONKSİYONLARI ---
+
+        // Line (Hat) Grafı: Orijinal grafın her bir ayrıtı yeni grafın tepesi olur.
+        function lineGrafHesapla(G) {
+            let ayritlar = [];
+            for(let i=0; i<G.v; i++) {
+                for(let j=i+1; j<G.v; j++) {
+                    if(G.matrix[i][j] === 1) ayritlar.push({u: i, v: j});
+                }
+            }
+            let LG = new Graf(ayritlar.length);
+            // Ortak tepeye sahip ayrıtlar yeni grafta komşu olur
+            for(let i=0; i<ayritlar.length; i++) {
+                for(let j=i+1; j<ayritlar.length; j++) {
+                    if(ayritlar[i].u === ayritlar[j].u || ayritlar[i].u === ayritlar[j].v || 
+                       ayritlar[i].v === ayritlar[j].u || ayritlar[i].v === ayritlar[j].v) {
+                        LG.ayritEkle(i, j);
+                    }
+                }
+            }
+            return LG;
+        }
+
+        // Tümleme (Complement): Olmayan ayrıtlar eklenir, olanlar çıkarılır.
+        function tumlemeHesapla(G) {
+            let CG = new Graf(G.v);
+            for(let i=0; i<G.v; i++) {
+                for(let j=i+1; j<G.v; j++) {
+                    if(G.matrix[i][j] === 0) CG.ayritEkle(i, j);
+                }
+            }
+            return CG;
+        }
+
+        // Birleşim (Union): Ayrıksı birleşim (Disjoint Union)
+        function birlesimHesapla(G1, G2) {
+            let UG = new Graf(G1.v + G2.v);
+            for(let i=0; i<G1.v; i++) {
+                for(let j=i+1; j<G1.v; j++) if(G1.matrix[i][j] === 1) UG.ayritEkle(i, j);
+            }
+            for(let i=0; i<G2.v; i++) {
+                for(let j=i+1; j<G2.v; j++) if(G2.matrix[i][j] === 1) UG.ayritEkle(G1.v + i, G1.v + j);
+            }
+            return UG;
+        }
+
+        // Kesişim (Intersection): Tepeler ortak etiket varsayımı ile (min tepe kadar) kesiştirilir
+        function kesisimHesapla(G1, G2) {
+            let ortakV = Math.min(G1.v, G2.v);
+            let IG = new Graf(ortakV);
+            for(let i=0; i<ortakV; i++) {
+                for(let j=i+1; j<ortakV; j++) {
+                    if(G1.matrix[i][j] === 1 && G2.matrix[i][j] === 1) IG.ayritEkle(i, j);
+                }
+            }
+            return IG;
+        }
+
+        // Toplama (Sum / Join): G1 ve G2 birleştirilir, ek olarak G1'deki her tepe G2'deki her tepeye bağlanır.
+        function toplamaHesapla(G1, G2) {
+            let SG = birlesimHesapla(G1, G2);
+            for(let i=0; i<G1.v; i++) {
+                for(let j=0; j<G2.v; j++) {
+                    SG.ayritEkle(i, G1.v + j);
+                }
+            }
+            return SG;
+        }
+
+        // Çarpma (Kartezyen Çarpım): V(G1 x G2) = V1 x V2. u1=v1 ve u2~v2 VEYA u1~v1 ve u2=v2 ise bağlıdır.
+        function kartezyenCarpimHesapla(G1, G2) {
+            let totalV = G1.v * G2.v;
+            let KG = new Graf(totalV);
+            
+            // Tepe indeks haritası: (i, j) -> i * G2.v + j
+            for(let i1=0; i1<G1.v; i1++) {
+                for(let j1=0; j1<G2.v; j1++) {
+                    for(let i2=0; i2<G1.v; i2++) {
+                        for(let j2=0; j2<G2.v; j2++) {
+                            let u = i1 * G2.v + j1;
+                            let v = i2 * G2.v + j2;
+                            if (u < v) {
+                                if(i1 === i2 && G2.matrix[j1][j2] === 1) KG.ayritEkle(u, v);
+                                else if(j1 === j2 && G1.matrix[i1][i2] === 1) KG.ayritEkle(u, v);
+                            }
+                        }
+                    }
+                }
+            }
+            return KG;
+        }
+
+        // --- ANA TETİKLEYİCİ MANTIK ---
+        function hesaplaVeCiz() {
+            const canvas = document.getElementById('grafCanvas');
+            const ctx = canvas.getContext('2d');
+            const hataMesaji = document.getElementById('hataMesaji');
+            
+            hataMesaji.innerText = "";
+            let sonucGraf = null;
+
+            if (currentTab === 'single') {
+                const n = parseInt(document.getElementById('single-n').value);
+                const aile = document.getElementById('single-family').value;
+                const op = document.getElementById('single-op').value;
+
+                if (isNaN(n) || n < 5) {
+                    hataMesaji.innerText = "Hata: Tepe sayısı en az 5 olmalıdır!";
+                    return;
+                }
+
+                let anaGraf = grafUret(n, aile);
+                if(op === "line") sonucGraf = lineGrafHesapla(anaGraf);
+                else if(op === "tumluyor") sonucGraf = tumlemeHesapla(anaGraf);
+
+            } else {
+                const n1 = parseInt(document.getElementById('double-n1').value);
+                const aile1 = document.getElementById('double-family1').value;
+                const n2 = parseInt(document.getElementById('double-n2').value);
+                const aile2 = document.getElementById('double-family2').value;
+                const op = document.getElementById('double-op').value;
+
+                if (isNaN(n1) || n1 < 5 || isNaN(n2) || n2 < 5) {
+                    hataMesaji.innerText = "Hata: Her iki grafın da tepe sayısı en az 5 olmalıdır!";
+                    return;
+                }
+
+                let G1 = grafUret(n1, aile1);
+                let G2 = grafUret(n2, aile2);
+
+                if(op === "birlesim") sonucGraf = birlesimHesapla(G1, G2);
+                else if(op === "kesisim") sonucGraf = kesisimHesapla(G1, G2);
+                else if(op === "toplama") sonucGraf = toplamaHesapla(G1, G2);
+                else if(op === "carpma") sonucGraf = kartezyenCarpimHesapla(G1, G2);
+            }
+
+            if(sonucGraf) {
+                document.getElementById('res-vertices').innerText = `Elde Edilen Tepe Sayısı (V): ${sonucGraf.v}`;
+                document.getElementById('res-edges').innerText = `Elde Edilen Ayrıt Sayısı (E): ${sonucGraf.ayritSayisi()}`;
+                ekranaCiz(sonucGraf, canvas, ctx);
+            }
+        }
+
+        // --- GÖRSELLEŞTİRME VE ÇİZİM ALGORİTMASI ---
+        function ekranaCiz(G, canvas, ctx) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            if(G.v === 0) {
+                ctx.fillStyle = "#ff3333";
+                ctx.font = "18px Arial";
+                ctx.textAlign = "center";
+                ctx.fillText("Hesaplama sonucu boş küme/graf üretildi (0 tepe).", canvas.width/2, canvas.height/2);
+                return;
+            }
+
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            let tepeler = [];
+
+            // Belirgin ekran görüntüsü için Çember Hizası Mantığı (Grid/Izgara Matris Dönüşümü ile Destekli)
+            // Eğer tepe sayısı kartezyen çarpım gibi durumlarda çok yüksekse (örn: 5x5=25 veya daha fazla),
+            // Tam bir çember üst üste binmelere sebep olabilir. Bu yüzden alt gruplu dairesel düzenleme kullanılır.
+            
+            let kok = Math.ceil(Math.sqrt(G.v));
+            let buyukYaricap = Math.min(canvas.width, canvas.height) * 0.4;
+
+            for (let i = 0; i < G.v; i++) {
+                // Her halükarda eşit aralıklı trigonometrik dağılım korunur
+                let aci = (2 * Math.PI * i) / G.v - Math.PI / 2;
+                tepeler.push({
+                    id: i + 1,
+                    x: centerX + buyukYaricap * Math.cos(aci),
+                    y: centerY + buyukYaricap * Math.sin(aci)
+                });
+            }
+
+            // 1. Ayrıtları Çiz (Çizgiler altta kalsın)
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+            ctx.lineWidth = 1.5;
+            for (let i = 0; i < G.v; i++) {
+                for (let j = i + 1; j < G.v; j++) {
+                    if (G.matrix[i][j] === 1) {
+                        ctx.beginPath();
+                        ctx.moveTo(tepeler[i].x, tepeler[i].y);
+                        ctx.lineTo(tepeler[j].x, tepeler[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            // 2. Tepeleri Çiz (Daireler üstte kalsın)
+            let tepeRadius = G.v > 30 ? 10 : 15; // Tepe sayısına göre boyutu optimize et
+            tepeler.forEach(tepe => {
+                ctx.beginPath();
+                ctx.arc(tepe.x, tepe.y, tepeRadius, 0, 2 * Math.PI);
+                ctx.fillStyle = "#ff6600"; // Marka rengi turuncu
+                ctx.fill();
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                // Etiketler (Yalnızca tepe sayısı okunabilir yoğunluktaysa yazdırılır)
+                if(G.v <= 50) {
+                    ctx.fillStyle = "#000000";
+                    ctx.font = `bold ${tepeRadius * 0.9}px Arial`;
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillText(tepe.id, tepe.x, tepe.y);
+                }
+            });
+        }
+
+        // Sayfa açıldığında default bir görünüm sağla
+        window.onload = hesaplaVeCiz;
+    </script>
+</body>
+</html>
